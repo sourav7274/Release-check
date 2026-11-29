@@ -136,7 +136,7 @@ function ReleaseDetailPage() {
             <input
               type="checkbox"
               checked={step.completed}
-              disabled={updatingStep}
+              disabled={updatingStep || saving}
               onChange={() => handleStepToggle(step.key)}
               className="checklist-checkbox"
             />
@@ -162,7 +162,7 @@ function ReleaseDetailPage() {
           <button
             className="btn btn-primary btn-save"
             onClick={handleSaveInfo}
-            disabled={saving}
+            disabled={saving || updatingStep}
           >
             {saving ? 'Saving...' : 'Save'} ✓
           </button>

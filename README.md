@@ -146,6 +146,8 @@ Integration tests migrate the dedicated test database and remove only their rows
 
 Verified for this submission: 2 unit tests, 7 real-PostgreSQL integration tests, 4 desktop/mobile browser tests, frontend build and dependency audit (zero reported vulnerabilities). Both Docker images build and the full Compose stack passes the sequential functional smoke test. The public deployment passes the same smoke test; its evidence is [benchmarks/deployed-smoke.json](benchmarks/deployed-smoke.json). Re-run with `node scripts/smoke-deployed.mjs`; it creates and deletes one clearly named test release. GitHub Actions also runs tests/build/audit on pushes and pull requests; local verification does not imply hosted CI has completed.
 
+Read-only browser checks also verified the public desktop/mobile list, detail navigation, refresh, seven checkboxes, no page errors and no horizontal page overflow: [benchmarks/deployed-ui.json](benchmarks/deployed-ui.json).
+
 ## Stress testing
 
 The runner refuses remote API/database hosts. Hosted stress tests require separate approval. Functional deployed smoke tests are separate from stress testing.
