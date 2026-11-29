@@ -10,24 +10,38 @@ test('create, open, update steps and notes, refresh, and delete on desktop/mobil
   await page.getByLabel('Due date and time').fill('2026-12-20T18:30');
   await page.getByLabel('Additional Info', { exact: true }).fill('E2E initial notes');
   await page.getByRole('button', { name: 'Create Release', exact: true }).click();
-  await expect(page.getByText(name, { exact: true }).last()).toBeVisible();
-  await expect(page.getByText('Planned', { exact: true })).toBeVisible();
-  const checkboxes = page.getByRole('checkbox');
+  // Opens in the side panel; the list stays on screen next to it.
+  const panel = page.getByRole('complementary', { name: 'Release details' });
+  await expect(panel.getByRole('heading', { name })).toBeVisible();
+  await expect(page).toHaveURL(/\/releases\//);
+  await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+  await expect(panel.getByText('Planned', { exact: true })).toBeVisible();
+  const checkboxes = panel.getByRole('checkbox');
   await checkboxes.first().check();
-  await expect(page.getByText('Ongoing', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Ongoing', { exact: true })).toBeVisible();
   for (let i = 1; i < 7; i++) { await expect(checkboxes.nth(i)).toBeEnabled(); await checkboxes.nth(i).check(); }
-  await expect(page.getByText('Done', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Done', { exact: true })).toBeVisible();
+  // The list row badge follows the panel while it is open.
+  await expect(page.getByRole('row', { name: new RegExp(name) }).getByText('Done', { exact: true })).toBeVisible();
   await checkboxes.first().uncheck();
-  await expect(page.getByText('Ongoing', { exact: true })).toBeVisible();
-  await page.getByLabel('Additional remarks / tasks').fill('E2E updated notes');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(panel.getByText('Ongoing', { exact: true })).toBeVisible();
+  await panel.getByLabel('Additional remarks / tasks').fill('E2E updated notes');
+  await panel.getByRole('button', { name: 'Save' }).click();
+  // Saving slides the panel away and returns to the plain list.
   await expect(page.getByRole('status').filter({ hasText: 'Notes saved.' })).toBeVisible();
-  await page.reload();
-  await expect(page.getByLabel('Additional remarks / tasks')).toHaveValue('E2E updated notes');
+  await expect(panel).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole('link', { name, exact: true }).click();
+  await expect(panel.getByLabel('Additional remarks / tasks')).toHaveValue('E2E updated notes');
+  await page.reload(); // deep link reopens the panel
+  await expect(panel.getByLabel('Additional remarks / tasks')).toHaveValue('E2E updated notes');
   await expect(checkboxes.first()).not.toBeChecked();
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('link', { name, exact: true }).click();
+  await panel.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete Release', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'New release' })).toBeVisible();
+  await expect(panel).toHaveCount(0);
   await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

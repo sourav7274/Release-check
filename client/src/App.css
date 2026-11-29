@@ -578,3 +578,150 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--color-primary);
 }
 
 .table-container.is-refreshing .release-table { opacity: 0.55; transition: opacity 0.15s ease; }
+
+/* ========================================
+   List + slide-in detail panel
+   ======================================== */
+:root {
+  --panel-width: 460px;
+  --panel-duration: 450ms; /* keep in sync with PANEL_TRANSITION_MS */
+  --panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Container widens while the panel is open, so the list glides left instead of shrinking in place. */
+.main-content { transition: max-width var(--panel-duration) var(--panel-ease); }
+.main-content:has(.workspace.is-open) { max-width: calc(var(--container-width) + var(--panel-width) + 4rem); }
+
+.workspace { display: flex; align-items: flex-start; }
+.list-pane { flex: 1 1 auto; min-width: 0; }
+
+.detail-pane {
+  flex: 0 0 0;
+  margin-left: 0;
+  min-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(48px);
+  position: sticky;
+  top: 7.5rem;
+  transition:
+    flex-basis var(--panel-duration) var(--panel-ease),
+    margin-left var(--panel-duration) var(--panel-ease),
+    transform var(--panel-duration) var(--panel-ease),
+    opacity calc(var(--panel-duration) * 0.7) ease;
+}
+.workspace.is-open .detail-pane {
+  flex-basis: var(--panel-width);
+  margin-left: var(--spacing-lg);
+  opacity: 1;
+  transform: none;
+}
+/* Fixed inner width: content doesn't reflow while the pane's width animates. */
+.detail-pane-inner {
+  width: var(--panel-width);
+  max-height: calc(100vh - 9rem);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.release-panel { padding: var(--spacing-lg); }
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+.panel-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.panel-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-bg);
+  color: var(--color-text-secondary);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.panel-close:hover { background: var(--color-border); color: var(--color-text); }
+.panel-close:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+.panel-meta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin: 0 0 var(--spacing-lg);
+  padding: var(--spacing-md);
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+}
+.panel-meta > div:first-child { grid-column: 1 / -1; }
+.panel-meta dt {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 0.15rem;
+}
+.panel-meta dd { margin: 0; font-weight: 600; color: var(--color-text); }
+
+.release-panel .checklist-section { gap: 0.4rem; margin-bottom: var(--spacing-lg); }
+.release-panel .checklist-item { padding: 0.7rem var(--spacing-md); }
+.release-panel .checklist-item:hover { transform: none; }
+.release-panel .additional-info-section { padding: 0; border: 0; box-shadow: none; }
+.release-panel .additional-info-actions { justify-content: space-between; gap: var(--spacing-sm); }
+
+.release-table tbody tr.is-selected { background: var(--color-primary-light); box-shadow: inset 3px 0 0 var(--color-primary); }
+
+/* Narrow screens: the panel becomes a full-height sheet sliding over the list. */
+@media (max-width: 900px) {
+  .detail-pane,
+  .workspace.is-open .detail-pane {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 900;
+    width: min(100vw, var(--panel-width));
+    margin: 0;
+    flex: none;
+    overflow: visible;
+    transition: transform var(--panel-duration) var(--panel-ease), opacity var(--panel-duration) ease;
+  }
+  .detail-pane { transform: translateX(100%); }
+  .workspace.is-open .detail-pane { transform: none; }
+  .detail-pane-inner {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    border-width: 0 0 0 1px;
+  }
+  .main-content:has(.workspace.is-open) { max-width: var(--container-width); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-content, .detail-pane { transition: none; }
+}
+
+/* Header follows the widened layout so the logo stays aligned with the list. */
+.header-container { transition: max-width var(--panel-duration) var(--panel-ease); }
+.app:has(.workspace.is-open) .header-container { max-width: calc(var(--container-width) + var(--panel-width) + 4rem); }
+/* The row link already opens the panel; drop the redundant View column while it is open. */
+@media (min-width: 901px) {
+  .workspace.is-open .col-view { display: none; }
+}
+@media (max-width: 900px) {
+  .app:has(.workspace.is-open) .header-container { max-width: var(--container-width); }
+}

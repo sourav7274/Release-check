@@ -1,11 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Link, useNavigate, useLocation, useSearchParams, useMatch } from 'react-router-dom';
 import { fetchReleases, createRelease, deleteRelease } from '../services/api.js';
 import Breadcrumb from '../components/Breadcrumb.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import NewReleaseModal from '../components/NewReleaseModal.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
 import Toast from '../components/Toast.jsx';
+import ReleasePanel from '../components/ReleasePanel.jsx';
+
+const PANEL_TRANSITION_MS = 450; // keep in sync with --panel-duration in App.css
 
 const STATUSES = [
   { value: 'planned', label: 'Planned' },
@@ -41,6 +44,30 @@ function ReleaseListPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // /releases/:id keeps the list mounted and slides the detail panel in from the right.
+  const routeId = useMatch('/releases/:id')?.params.id ?? null;
+  const panelOpen = Boolean(routeId);
+  // Keep showing the last release while the panel slides out, then unmount it.
+  const [panelId, setPanelId] = useState(routeId);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const listDirty = useRef(false);
+  useEffect(() => {
+    if (routeId) { setPanelId(routeId); return undefined; }
+    const timer = setTimeout(() => setPanelId(null), PANEL_TRANSITION_MS);
+    if (listDirty.current) { listDirty.current = false; setRefreshKey(k => k + 1); }
+    return () => clearTimeout(timer);
+  }, [routeId]);
+
+  const releasePath = (id) => ({ pathname: `/releases/${id}`, search: location.search });
+  const closePanel = useCallback(() => navigate({ pathname: '/', search: location.search }), [navigate, location.search]);
+  const patchRow = useCallback((updated) => {
+    setReleases(rows => rows.map(row => {
+      if (row.id !== updated.id || row.status === updated.status) return row;
+      listDirty.current = true;
+      return { ...row, status: updated.status };
+    }));
+  }, []);
+
   const loadReleases = async () => {
     const request = ++loadRequest.current;
     try {
@@ -63,15 +90,8 @@ function ReleaseListPage() {
 
   useEffect(() => {
     loadReleases();
-
-    // Check if there's a toast message in the navigation state
-    if (location.state?.toast) {
-      setToast(location.state.toast);
-      // Clear the state so the toast doesn't reappear on manual refresh
-      navigate(location.pathname, { replace: true, state: {} });
-    }
     return () => { loadRequest.current++; };
-  }, [location, offset, sort, statusKey]);
+  }, [offset, sort, statusKey, refreshKey]);
 
   const updateParams = (change) => {
     setOffset(0);
@@ -102,13 +122,15 @@ function ReleaseListPage() {
 
   const handleCreate = async (data) => {
     const created = await createRelease(data);
-    navigate(`/releases/${created.id}`);
+    setRefreshKey(k => k + 1);
+    navigate(releasePath(created.id));
   };
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     try {
       await deleteRelease(deleteTarget.id);
+      if (deleteTarget.id === routeId) closePanel();
       await loadReleases();
       setToast({ message: 'Release deleted.', type: 'success' });
     } catch (err) {
@@ -117,6 +139,18 @@ function ReleaseListPage() {
     } finally {
       setDeleteTarget(null);
     }
+  };
+
+  const handlePanelSaved = (updated) => {
+    patchRow(updated);
+    closePanel();
+    setToast({ message: 'Notes saved.', type: 'success' });
+  };
+
+  const handlePanelDeleted = () => {
+    listDirty.current = true;
+    closePanel();
+    setToast({ message: 'Release deleted.', type: 'success' });
   };
 
   const formatDate = (dateStr) => {
@@ -129,7 +163,8 @@ function ReleaseListPage() {
   };
 
   return (
-    <div className="page release-list-page">
+    <div className={`page release-list-page workspace${panelOpen ? ' is-open' : ''}`}>
+     <div className="list-pane">
       <div className="page-header">
         <Breadcrumb items={[{ label: 'All releases' }]} />
         <button
@@ -171,7 +206,7 @@ function ReleaseListPage() {
                   </button>
                 </th>
                 <th>Status</th>
-                <th><span className="sr-only">Open release</span></th>
+                <th className="col-view"><span className="sr-only">Open release</span></th>
                 <th><span className="sr-only">Delete release</span></th>
               </tr>
             </thead>
@@ -186,17 +221,17 @@ function ReleaseListPage() {
                 </tr>
               ) : (
                 releases.map((release) => (
-                  <tr key={release.id}>
-                    <td className="release-name"><Link to={`/releases/${release.id}`}>{release.name}</Link></td>
+                  <tr key={release.id} className={release.id === routeId ? 'is-selected' : undefined}>
+                    <td className="release-name"><Link to={releasePath(release.id)} aria-current={release.id === routeId ? 'true' : undefined}>{release.name}</Link></td>
                     <td className="release-date">{formatDate(release.releaseDate)}</td>
                     <td>
                       <StatusBadge status={release.status} />
                     </td>
-                    <td>
+                    <td className="col-view">
                       <button
                         className="btn btn-sm btn-view"
                         aria-label={`View ${release.name}`}
-                        onClick={() => navigate(`/releases/${release.id}`)}
+                        onClick={() => navigate(releasePath(release.id))}
                       >
                         View <span className="btn-icon-sm">👁</span>
                       </button>
@@ -225,6 +260,24 @@ function ReleaseListPage() {
           <button className="btn btn-secondary" disabled={!hasNextPage} onClick={() => setOffset(offset + 20)}>Next</button>
         </nav>
       )}
+
+     </div>
+
+      <aside className="detail-pane" aria-label="Release details" aria-hidden={!panelOpen} {...(panelOpen ? {} : { inert: '' })}>
+        <div className="detail-pane-inner">
+          {panelId && (
+            <ReleasePanel
+              key={panelId}
+              id={panelId}
+              isOpen={panelOpen}
+              onClose={closePanel}
+              onSaved={handlePanelSaved}
+              onDeleted={handlePanelDeleted}
+              onStatusChange={patchRow}
+            />
+          )}
+        </div>
+      </aside>
 
       <NewReleaseModal
         isOpen={showModal}

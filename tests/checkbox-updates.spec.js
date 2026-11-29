@@ -16,11 +16,13 @@ test('checkbox saves leave other steps enabled and preserve independent optimist
         resolve();
       }));
     } else {
-      await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { release } }) });
+      const data = request.query.includes('releases(') ? { releases: { nodes: [release], pageInfo: { hasNextPage: false, nextOffset: null } } } : { release };
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data }) });
     }
   });
   await page.goto(`/releases/${release.id}`);
-  const boxes = page.getByRole('checkbox');
+  const panel = page.getByRole('complementary', { name: 'Release details' });
+  const boxes = panel.getByRole('checkbox');
   await expect(boxes).toHaveCount(7);
   await boxes.nth(0).check();
   await expect.poll(() => pending.has(STEPS[0].key)).toBe(true);
@@ -43,7 +45,7 @@ test('checkbox saves leave other steps enabled and preserve independent optimist
   await expect(boxes.nth(0)).not.toBeChecked();
   await expect(boxes.nth(1)).toBeChecked();
   await expect(page.getByRole('alert')).toContainText('Step could not be saved');
-  await expect(page.getByText('Ongoing', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Ongoing', { exact: true })).toBeVisible();
 
   // Unticking has the same independent pending behavior.
   pending.delete(STEPS[1].key);
@@ -53,5 +55,5 @@ test('checkbox saves leave other steps enabled and preserve independent optimist
   await pending.get(STEPS[1].key)({ data: { setReleaseStep: release } });
   await expect(boxes.nth(1)).toBeEnabled();
   await expect(boxes.nth(1)).not.toBeChecked();
-  await expect(page.getByText('Planned', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Planned', { exact: true })).toBeVisible();
 });
