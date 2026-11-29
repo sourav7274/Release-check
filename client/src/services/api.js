@@ -20,8 +20,8 @@ export async function graphqlRequest(query, variables = {}) {
   return body.data;
 }
 
-export async function fetchReleases(offset = 0) {
-  const data = await graphqlRequest(`query Releases($offset: Int!) { releases(limit: 20, offset: $offset) { nodes { ${summary} } pageInfo { hasNextPage nextOffset } } }`, { offset });
+export async function fetchReleases(offset = 0, sort = 'STATUS', statuses = null) {
+  const data = await graphqlRequest(`query Releases($offset: Int!, $sort: ReleaseSort!, $statuses: [ReleaseStatus!]) { releases(limit: 20, offset: $offset, sort: $sort, statuses: $statuses) { nodes { ${summary} } pageInfo { hasNextPage nextOffset } } }`, { offset, sort, statuses });
   return data.releases;
 }
 export async function fetchRelease(id) {

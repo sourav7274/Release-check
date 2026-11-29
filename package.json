@@ -14,7 +14,8 @@
     "test": "node --test server/test/*.test.js",
     "test:integration": "node --test server/test/*.integration.js",
     "test:e2e": "playwright test",
-    "benchmark": "node scripts/benchmark.mjs"
+    "benchmark": "node scripts/benchmark.mjs",
+    "seed:demo": "node --dns-result-order=ipv4first scripts/seed-demo.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
