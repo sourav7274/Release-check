@@ -106,7 +106,7 @@ One application table, `releases`. Exact DDL: `server/migrations/001_releases.sq
 | `created_at`, `updated_at` | TIMESTAMPTZ | Creation / last modification |
 | `deleted_at` | TIMESTAMPTZ | Null when active, populated on soft deletion |
 
-Indexes: UUID primary key; partial unique index on `lower(btrim(name))` for active rows; partial index matching status priority, due date and UUID ordering. `schema_migrations(name, applied_at)` is migration bookkeeping. SQL migrations run transactionally with an advisory lock. Retrying migration/seed is safe; seeding never clears existing releases.
+Indexes: UUID primary key; partial unique index on `lower(btrim(name))` for active rows; partial index matching status priority, due date and UUID ordering. `schema_migrations(name, applied_at)` is migration bookkeeping. SQL migrations run transactionally with an advisory lock. Retrying migration/seed is safe; seeding never clears existing releases. Extra demo data (14 releases across past/future dates and all three statuses) can be added through the API with `npm run seed:demo -- <graphql-url>` (defaults to http://localhost:3001/api/graphql); existing names are skipped.
 
 ## Design decisions and tradeoffs
 
