@@ -42,4 +42,6 @@ test('sort selection resets pagination, remembers the URL and ignores stale resp
   await selector.selectOption('STATUS');
   await expect(names).toHaveText(rows.map(row => row.name));
   expect(requests.at(-1)).toMatchObject({ offset: 0, sort: 'STATUS' });
+  // The wide table must scroll inside its container, never widen the page.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
