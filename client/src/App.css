@@ -725,3 +725,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--color-primary);
 @media (max-width: 900px) {
   .app:has(.workspace.is-open) .header-container { max-width: var(--container-width); }
 }
+
+/* Newly created row: brief highlight that fades out. */
+.release-table tbody tr.is-new { animation: newRowFlash 2.5s ease-out; }
+@keyframes newRowFlash {
+  0%, 40% { background: var(--color-primary-glow); }
+  100% { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .release-table tbody tr.is-new { animation: none; background: var(--color-primary-light); }
+}

@@ -50,6 +50,7 @@ function ReleaseListPage() {
   // Keep showing the last release while the panel slides out, then unmount it.
   const [panelId, setPanelId] = useState(routeId);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [newReleaseId, setNewReleaseId] = useState(null);
   const listDirty = useRef(false);
   useEffect(() => {
     if (routeId) { setPanelId(routeId); return undefined; }
@@ -122,9 +123,18 @@ function ReleaseListPage() {
 
   const handleCreate = async (data) => {
     const created = await createRelease(data);
+    // Stay on the list: refresh it, confirm with a toast and briefly highlight the new row.
+    if (routeId) closePanel();
     setRefreshKey(k => k + 1);
-    navigate(releasePath(created.id));
+    setNewReleaseId(created.id);
+    setToast({ message: `Release "${created.name}" created.`, type: 'success' });
   };
+
+  useEffect(() => {
+    if (!newReleaseId) return undefined;
+    const timer = setTimeout(() => setNewReleaseId(null), 2500);
+    return () => clearTimeout(timer);
+  }, [newReleaseId]);
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
@@ -221,7 +231,7 @@ function ReleaseListPage() {
                 </tr>
               ) : (
                 releases.map((release) => (
-                  <tr key={release.id} className={release.id === routeId ? 'is-selected' : undefined}>
+                  <tr key={release.id} className={[release.id === routeId && 'is-selected', release.id === newReleaseId && 'is-new'].filter(Boolean).join(' ') || undefined}>
                     <td className="release-name"><Link to={releasePath(release.id)} aria-current={release.id === routeId ? 'true' : undefined}>{release.name}</Link></td>
                     <td className="release-date">{formatDate(release.releaseDate)}</td>
                     <td>
