@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
+const { randomUUID } = require('node:crypto');
 
 test('create, open, update steps and notes, refresh, and delete on desktop/mobile', async ({ page }) => {
-  const name = `E2E ${Date.now()}`;
+  const name = `E2E ${randomUUID()}`;
   await page.goto('/');
   await page.getByRole('button', { name: 'New release' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();

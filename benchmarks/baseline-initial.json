@@ -1,0 +1,220 @@
+{
+  "runId": "94b66717-0d45-45fe-a11a-d0cc3342fa24",
+  "label": "baseline",
+  "startedAt": "2026-11-29T04:05:27.935Z",
+  "url": "http://127.0.0.1:3001/api/graphql",
+  "commit": "38e73097377dab79ac7200568de663a56e44eea3",
+  "node": "v24.13.0",
+  "os": "win32 10.0.26300",
+  "cpu": "Intel(R) Core(TM) i5-9300H CPU @ 2.40GHz",
+  "logicalCpus": 8,
+  "totalMemoryGiB": 16,
+  "postgres": "PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "maxConnections": 100,
+  "datasetSize": 1000,
+  "durationSeconds": 10,
+  "timeoutMs": 2000,
+  "workload": "Closed loop, no think time: each worker cycles 3 lists, 3 details, 2 step updates, 1 notes update, 1 create + delete pair (11 requests). Worker owns its release; no shared-row write contention.",
+  "healthyDefinition": "error rate <1% AND successful-request p95 <1000ms; HTTP, GraphQL, network and client timeout failures all count as errors.",
+  "stages": [
+    {
+      "concurrency": 1,
+      "elapsedSeconds": 10.02,
+      "requests": 501,
+      "successes": 501,
+      "failures": 0,
+      "errorPercent": 0,
+      "successfulRequestsPerSecond": 50.01,
+      "p50Ms": 18.95,
+      "p95Ms": 26.74,
+      "successfulP95Ms": 26.74,
+      "healthy": true,
+      "codes": {
+        "OK": 501
+      },
+      "operations": {
+        "list": 138,
+        "detail": 138,
+        "step": 90,
+        "notes": 45,
+        "create": 45,
+        "delete": 45
+      }
+    },
+    {
+      "concurrency": 10,
+      "elapsedSeconds": 10.04,
+      "requests": 1697,
+      "successes": 1697,
+      "failures": 0,
+      "errorPercent": 0,
+      "successfulRequestsPerSecond": 169.1,
+      "p50Ms": 57.13,
+      "p95Ms": 77.84,
+      "successfulP95Ms": 77.84,
+      "healthy": true,
+      "codes": {
+        "OK": 1697
+      },
+      "operations": {
+        "list": 465,
+        "notes": 154,
+        "detail": 463,
+        "step": 307,
+        "create": 154,
+        "delete": 154
+      }
+    },
+    {
+      "concurrency": 25,
+      "elapsedSeconds": 10.12,
+      "requests": 1890,
+      "successes": 1890,
+      "failures": 0,
+      "errorPercent": 0,
+      "successfulRequestsPerSecond": 186.79,
+      "p50Ms": 130.27,
+      "p95Ms": 186.37,
+      "successfulP95Ms": 186.37,
+      "healthy": true,
+      "codes": {
+        "OK": 1890
+      },
+      "operations": {
+        "detail": 514,
+        "list": 506,
+        "notes": 174,
+        "step": 348,
+        "create": 174,
+        "delete": 174
+      }
+    },
+    {
+      "concurrency": 50,
+      "elapsedSeconds": 10.14,
+      "requests": 2030,
+      "successes": 2030,
+      "failures": 0,
+      "errorPercent": 0,
+      "successfulRequestsPerSecond": 200.24,
+      "p50Ms": 247.48,
+      "p95Ms": 357.41,
+      "successfulP95Ms": 357.41,
+      "healthy": true,
+      "codes": {
+        "OK": 2030
+      },
+      "operations": {
+        "detail": 556,
+        "create": 186,
+        "notes": 183,
+        "list": 544,
+        "step": 375,
+        "delete": 186
+      }
+    },
+    {
+      "concurrency": 100,
+      "elapsedSeconds": 10.38,
+      "requests": 1896,
+      "successes": 1896,
+      "failures": 0,
+      "errorPercent": 0,
+      "successfulRequestsPerSecond": 182.64,
+      "p50Ms": 528.13,
+      "p95Ms": 816.98,
+      "successfulP95Ms": 816.98,
+      "healthy": true,
+      "codes": {
+        "OK": 1896
+      },
+      "operations": {
+        "detail": 508,
+        "list": 501,
+        "create": 178,
+        "step": 349,
+        "notes": 182,
+        "delete": 178
+      }
+    },
+    {
+      "concurrency": 150,
+      "elapsedSeconds": 10.54,
+      "requests": 2214,
+      "successes": 1346,
+      "failures": 868,
+      "errorPercent": 39.21,
+      "successfulRequestsPerSecond": 127.72,
+      "p50Ms": 897.91,
+      "p95Ms": 1167.14,
+      "successfulP95Ms": 1215.7,
+      "healthy": false,
+      "codes": {
+        "SERVICE_UNAVAILABLE": 868,
+        "OK": 1346
+      },
+      "operations": {
+        "step": 416,
+        "notes": 207,
+        "list": 614,
+        "detail": 632,
+        "create": 211,
+        "delete": 134
+      }
+    },
+    {
+      "concurrency": 200,
+      "elapsedSeconds": 10.59,
+      "requests": 2314,
+      "successes": 515,
+      "failures": 1799,
+      "errorPercent": 77.74,
+      "successfulRequestsPerSecond": 48.63,
+      "p50Ms": 618.95,
+      "p95Ms": 2013.89,
+      "successfulP95Ms": 1763.64,
+      "healthy": false,
+      "codes": {
+        "SERVICE_UNAVAILABLE": 1506,
+        "CONFLICT": 20,
+        "OK": 515,
+        "CLIENT_TIMEOUT": 273
+      },
+      "operations": {
+        "notes": 232,
+        "detail": 673,
+        "list": 676,
+        "create": 236,
+        "step": 458,
+        "delete": 39
+      }
+    },
+    {
+      "concurrency": 300,
+      "elapsedSeconds": 11.21,
+      "requests": 3009,
+      "successes": 105,
+      "failures": 2904,
+      "errorPercent": 96.51,
+      "successfulRequestsPerSecond": 9.36,
+      "p50Ms": 893.93,
+      "p95Ms": 2053.51,
+      "successfulP95Ms": 1650.54,
+      "healthy": false,
+      "codes": {
+        "SERVICE_UNAVAILABLE": 2401,
+        "CLIENT_TIMEOUT": 500,
+        "OK": 105,
+        "CONFLICT": 3
+      },
+      "operations": {
+        "list": 897,
+        "notes": 299,
+        "detail": 896,
+        "create": 300,
+        "step": 609,
+        "delete": 8
+      }
+    }
+  ]
+}

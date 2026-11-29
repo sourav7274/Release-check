@@ -93,7 +93,7 @@ try {
         else if (action < 8) await send(toggle, { id, key: STEPS[cycle % 7].key, completed: cycle % 2 === 0 }, stage, 'step');
         else if (action === 8) await send(notes, { id, info: `Benchmark ${cycle}` }, stage, 'notes');
         else {
-          const data = await send(create, { input: { name: `${prefix}temporary-${worker}-${cycle}`, releaseDate: '2027-01-01T00:00:00Z' } }, stage, 'create');
+          const data = await send(create, { input: { name: `${prefix}temporary-${concurrency}-${worker}-${cycle}`, releaseDate: '2027-01-01T00:00:00Z' } }, stage, 'create');
           if (data?.createRelease?.id) await send(remove, { id: data.createRelease.id }, stage, 'delete');
         }
       }
