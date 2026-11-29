@@ -14,6 +14,8 @@ build/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.*
+!.env.example
 
 # Logs
 npm-debug.log*
@@ -29,3 +31,8 @@ yarn-error.log*
 # OS
 .DS_Store
 Thumbs.db
+test-results/
+playwright-report/
+
+.env*
+!.env.example

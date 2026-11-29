@@ -1,0 +1,25 @@
+{
+  "origin": "https://release-check-server.vercel.app",
+  "time": "2026-11-29T04:19:19.405Z",
+  "checks": [
+    {
+      "viewport": "desktop",
+      "list": true,
+      "detail": true,
+      "refresh": true,
+      "checkboxes": 7,
+      "pageErrors": 0,
+      "horizontalPageOverflow": false
+    },
+    {
+      "viewport": "mobile",
+      "list": true,
+      "detail": true,
+      "refresh": true,
+      "checkboxes": 7,
+      "pageErrors": 0,
+      "horizontalPageOverflow": false
+    }
+  ],
+  "result": "passed"
+}

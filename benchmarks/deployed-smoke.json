@@ -1,0 +1,17 @@
+{
+  "origin": "https://release-check-server.vercel.app",
+  "startedAt": "2026-11-29T04:20:46.051Z",
+  "type": "Sequential functional smoke test, not a load test",
+  "checks": [
+    "Health endpoint reaches PostgreSQL",
+    "UI and built assets load",
+    "Create validates and persists UTC datetime and seven unchecked steps",
+    "Checking all steps produces done; unchecking returns ongoing",
+    "Notes and checkbox state persist across requests",
+    "Direct detail URL returns the SPA",
+    "Deletion hides the release from detail reads",
+    "Deletion hides the release from the list"
+  ],
+  "result": "passed",
+  "finishedAt": "2026-11-29T04:20:51.128Z"
+}

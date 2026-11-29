@@ -1,0 +1,18 @@
+Local PostgreSQL observations, 2026-11-29. No hosted stress test was run.
+
+Corrected baseline (connection per operation, max_connections=100):
+  The API logged PostgreSQL code 53300 (too_many_connections).
+  docker compose logs --no-color --tail 40 db included:
+  db-1 | 2026-11-29 04:09:20.386 UTC [36985] FATAL: sorry, too many clients already
+  db-1 | 2026-11-29 04:09:20.386 UTC [37008] FATAL: sorry, too many clients already
+  An observer psql connection was also refused during saturation.
+
+Optimized comparison (pool maximum ten, same PostgreSQL connection limit):
+  SELECT application_name, count(*) AS connections FROM pg_stat_activity
+  WHERE datname=current_database() GROUP BY application_name;
+  application_name | connections
+  psql             | 1
+  release-check    | 10
+
+These are point observations, not continuous connection-count telemetry.
+See baseline.json and optimized.json for request-level aggregate measurements.

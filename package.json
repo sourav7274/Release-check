@@ -6,9 +6,21 @@
     "client"
   ],
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present",
+    "dev": "concurrently -k -n api,ui \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
     "install:all": "npm install",
     "db:init": "npm run db:init --prefix server",
-    "build": "npm run build --prefix client"
+    "build": "npm run build --prefix client",
+    "db:migrate": "npm run db:migrate --workspace server",
+    "test": "node --test server/test/*.test.js",
+    "test:integration": "node --test server/test/*.integration.js",
+    "test:e2e": "playwright test",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "concurrently": "^10.0.7"
+  },
+  "overrides": {
+    "qs": "^6.17.1"
   }
 }

@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { fetchRelease, fetchSteps, updateRelease, deleteRelease } from '../services/api.js';
+import { fetchRelease, setReleaseStep, updateReleaseInfo, deleteRelease } from '../services/api.js';
 import Breadcrumb from '../components/Breadcrumb.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
 import Toast from '../components/Toast.jsx';
+import StatusBadge from '../components/StatusBadge.jsx';
 
 function ReleaseDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [release, setRelease] = useState(null);
-  const [steps, setSteps] = useState([]);
+  const [updatingStep, setUpdatingStep] = useState(false);
+  const [reload, setReload] = useState(0);
   const [additionalInfo, setAdditionalInfo] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -23,37 +25,38 @@ function ReleaseDetailPage() {
     const load = async () => {
       try {
         setLoading(true);
-        const [releaseData, stepsData] = await Promise.all([
-          fetchRelease(id),
-          fetchSteps(),
-        ]);
+        const releaseData = await fetchRelease(id);
         setRelease(releaseData);
-        setSteps(stepsData);
         setAdditionalInfo(releaseData.additionalInfo || '');
         setError(null);
       } catch (err) {
-        setError('Failed to load release');
+        setError(err.message);
         console.error(err);
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, [id]);
+  }, [id, reload]);
 
   const handleStepToggle = async (stepKey) => {
-    if (!release) return;
-
-    const newStepState = {
-      ...release.stepState,
-      [stepKey]: !release.stepState[stepKey],
-    };
+    if (!release || updatingStep) return;
+    const completed = !release.steps.find(s => s.key === stepKey).completed;
+    const previousRelease = release;
+    const steps = release.steps.map(s => s.key === stepKey ? { ...s, completed } : s);
+    const count = steps.filter(s => s.completed).length;
+    setRelease({ ...release, steps, status: count === 0 ? 'planned' : count === steps.length ? 'done' : 'ongoing' });
+    setUpdatingStep(true);
 
     try {
-      const updated = await updateRelease(id, { stepState: newStepState });
+      const updated = await setReleaseStep(id, stepKey, completed);
       setRelease(updated);
     } catch (err) {
+      setRelease(previousRelease);
       console.error('Failed to update step:', err);
+      setToast({ message: err.message, type: 'error' });
+    } finally {
+      setUpdatingStep(false);
     }
   };
 
@@ -61,26 +64,13 @@ function ReleaseDetailPage() {
     if (!release) return;
     setSaving(true);
     try {
-      await updateRelease(id, { additionalInfo: additionalInfo.trim() || null });
-      // Navigate back to the home page immediately after a successful save
-      // Passing the toast message via state so the home page can display it
-      navigate('/', { 
-        state: { 
-          toast: { message: 'Release updated successfully!', type: 'success' } 
-        },
-        replace: true // Replace current history entry
-      });
+      const updated = await updateReleaseInfo(id, additionalInfo.trim() || null);
+      setRelease(updated);
+      setToast({ message: 'Notes saved.', type: 'success' });
     } catch (err) {
       console.error('Failed to save additional info:', err);
       // Try to extract a friendly error message from the response
-      let errorMsg = 'Failed to save changes.';
-      try {
-        const body = await err.response?.json();
-        errorMsg = body?.error || errorMsg;
-      } catch (e) {
-        errorMsg = err.message || errorMsg;
-      }
-      setToast({ message: errorMsg, type: 'error' });
+      setToast({ message: err.message, type: 'error' });
     } finally {
       setSaving(false);
     }
@@ -100,15 +90,16 @@ function ReleaseDetailPage() {
   };
 
   const formatDate = (dateStr) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleString(undefined, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
+      hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
     });
   };
 
   if (loading) return <div className="loading">Loading release...</div>;
-  if (error) return <div className="error-message">{error}</div>;
+  if (error) return <div className="error-message" role="alert">{error} <button className="btn btn-secondary" onClick={() => setReload(n => n + 1)}>Try again</button><a href="/">Back to releases</a></div>;
   if (!release) return <div className="error-message">Release not found</div>;
 
   return (
@@ -121,7 +112,7 @@ function ReleaseDetailPage() {
           ]}
         />
         <button className="btn btn-danger" onClick={() => setShowDeleteModal(true)}>
-          Delete <span className="btn-icon">🗑</span>
+          Delete <span className="btn-icon" aria-hidden="true">🗑</span>
         </button>
       </div>
 
@@ -135,19 +126,21 @@ function ReleaseDetailPage() {
             <label>Date</label>
             <div className="detail-value">{formatDate(release.releaseDate)}</div>
           </div>
+          <div className="detail-field"><label>Status</label><StatusBadge status={release.status} /></div>
         </div>
       </div>
 
       <div className="checklist-section">
-        {steps.map((step) => (
+        {release.steps.map((step) => (
           <label key={step.key} className="checklist-item">
             <input
               type="checkbox"
-              checked={release.stepState[step.key] || false}
+              checked={step.completed}
+              disabled={updatingStep || saving}
               onChange={() => handleStepToggle(step.key)}
               className="checklist-checkbox"
             />
-            <span className={`checklist-label ${release.stepState[step.key] ? 'completed' : ''}`}>
+            <span className={`checklist-label ${step.completed ? 'completed' : ''}`}>
               {step.label}
             </span>
           </label>
@@ -155,8 +148,10 @@ function ReleaseDetailPage() {
       </div>
 
       <div className="additional-info-section">
-        <h3>Additional remarks / tasks</h3>
+        <h3><label htmlFor="release-notes">Additional remarks / tasks</label></h3>
         <textarea
+          id="release-notes"
+          maxLength={10000}
           value={additionalInfo}
           onChange={(e) => setAdditionalInfo(e.target.value)}
           placeholder="Please enter any other important notes for this release"
@@ -167,7 +162,7 @@ function ReleaseDetailPage() {
           <button
             className="btn btn-primary btn-save"
             onClick={handleSaveInfo}
-            disabled={saving}
+            disabled={saving || updatingStep}
           >
             {saving ? 'Saving...' : 'Save'} ✓
           </button>
@@ -178,7 +173,7 @@ function ReleaseDetailPage() {
       <ConfirmModal
         isOpen={showDeleteModal}
         title="Delete Release"
-        message={`Are you sure you want to delete "${release.name}"? This action cannot be undone.`}
+        message={`Delete "${release.name}" from the release list?`}
         confirmText="Delete Release"
         type="danger"
         onConfirm={handleConfirmDelete}

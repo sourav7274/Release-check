@@ -1,53 +1,41 @@
-const API_BASE = '/api';
+const summary = 'id name releaseDate status';
+const detail = `${summary} additionalInfo steps { key label completed }`;
 
-async function handleResponse(res, defaultError) {
-  if (!res.ok) {
-    const error = new Error(defaultError);
-    error.response = res;
-    throw error;
+export async function graphqlRequest(query, variables = {}) {
+  let res;
+  try {
+    res = await fetch('/api/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/graphql-response+json, application/json' },
+      body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    throw new Error(error.name === 'TimeoutError' ? 'The request timed out. Please try again.' : 'Cannot reach the server. Check your connection and try again.');
   }
-  // Handle 204 No Content
-  if (res.status === 204) return null;
-  return res.json();
+  const body = await res.json().catch(() => null);
+  if (!res.ok || body?.errors?.length || !body?.data) {
+    throw new Error(body?.errors?.[0]?.message || 'Unable to complete the request. Please try again.');
+  }
+  return body.data;
 }
 
-export async function fetchReleases() {
-  const res = await fetch(`${API_BASE}/releases`);
-  return handleResponse(res, 'Failed to fetch releases');
+export async function fetchReleases(offset = 0) {
+  const data = await graphqlRequest(`query Releases($offset: Int!) { releases(limit: 20, offset: $offset) { nodes { ${summary} } pageInfo { hasNextPage nextOffset } } }`, { offset });
+  return data.releases;
 }
-
 export async function fetchRelease(id) {
-  const res = await fetch(`${API_BASE}/releases/${id}`);
-  return handleResponse(res, 'Failed to fetch release');
+  return (await graphqlRequest(`query Release($id: ID!) { release(id: $id) { ${detail} } }`, { id })).release;
 }
-
-export async function createRelease(data) {
-  const res = await fetch(`${API_BASE}/releases`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  return handleResponse(res, 'Failed to create release');
+export async function createRelease(input) {
+  return (await graphqlRequest(`mutation Create($input: CreateReleaseInput!) { createRelease(input: $input) { ${summary} } }`, { input })).createRelease;
 }
-
-export async function updateRelease(id, data) {
-  const res = await fetch(`${API_BASE}/releases/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-  return handleResponse(res, 'Failed to update release');
+export async function setReleaseStep(id, key, completed) {
+  return (await graphqlRequest(`mutation Step($id: ID!, $key: String!, $completed: Boolean!) { setReleaseStep(id: $id, key: $key, completed: $completed) { ${detail} } }`, { id, key, completed })).setReleaseStep;
 }
-
+export async function updateReleaseInfo(id, additionalInfo) {
+  return (await graphqlRequest(`mutation Notes($id: ID!, $additionalInfo: String) { updateReleaseInfo(id: $id, additionalInfo: $additionalInfo) { ${detail} } }`, { id, additionalInfo })).updateReleaseInfo;
+}
 export async function deleteRelease(id) {
-  const res = await fetch(`${API_BASE}/releases/${id}`, {
-    method: 'DELETE',
-  });
-  return handleResponse(res, 'Failed to delete release');
-}
-
-export async function fetchSteps() {
-  const res = await fetch(`${API_BASE}/steps`);
-  if (!res.ok) throw new Error('Failed to fetch steps');
-  return res.json();
+  return (await graphqlRequest('mutation Delete($id: ID!) { deleteRelease(id: $id) }', { id })).deleteRelease;
 }

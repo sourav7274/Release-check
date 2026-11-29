@@ -10,6 +10,8 @@ import Toast from '../components/Toast.jsx';
 function ReleaseListPage() {
   const [releases, setReleases] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [offset, setOffset] = useState(0);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const [error, setError] = useState(null);
   const [showModal, setShowModal] = useState(false);
   
@@ -23,11 +25,13 @@ function ReleaseListPage() {
   const loadReleases = async () => {
     try {
       setLoading(true);
-      const data = await fetchReleases();
-      setReleases(data);
+      const data = await fetchReleases(offset);
+      if (!data.nodes.length && offset > 0) { setOffset(Math.max(0, offset - 20)); return; }
+      setReleases(data.nodes);
+      setHasNextPage(data.pageInfo.hasNextPage);
       setError(null);
     } catch (err) {
-      setError('Failed to load releases');
+      setError(err.message);
       console.error(err);
     } finally {
       setLoading(false);
@@ -43,12 +47,11 @@ function ReleaseListPage() {
       // Clear the state so the toast doesn't reappear on manual refresh
       navigate(location.pathname, { replace: true, state: {} });
     }
-  }, [location]);
+  }, [location, offset]);
 
   const handleCreate = async (data) => {
-    await createRelease(data);
-    await loadReleases();
-    setToast({ message: 'Release created successfully!', type: 'success' });
+    const created = await createRelease(data);
+    navigate(`/releases/${created.id}`);
   };
 
   const handleConfirmDelete = async () => {
@@ -66,10 +69,11 @@ function ReleaseListPage() {
   };
 
   const formatDate = (dateStr) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
+    return new Date(dateStr).toLocaleString(undefined, {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
+      hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
     });
   };
 
@@ -81,12 +85,12 @@ function ReleaseListPage() {
           className="btn btn-primary btn-new-release"
           onClick={() => setShowModal(true)}
         >
-          New release <span className="btn-icon">＋</span>
+          New release <span className="btn-icon" aria-hidden="true">＋</span>
         </button>
       </div>
 
       {loading && <div className="loading">Loading releases...</div>}
-      {error && <div className="error-message">{error}</div>}
+      {error && <div className="error-message" role="alert">{error} <button className="btn btn-secondary" onClick={loadReleases}>Try again</button></div>}
 
       {!loading && !error && (
         <div className="table-container">
@@ -96,8 +100,8 @@ function ReleaseListPage() {
                 <th>Release</th>
                 <th>Date</th>
                 <th>Status</th>
-                <th></th>
-                <th></th>
+                <th><span className="sr-only">Open release</span></th>
+                <th><span className="sr-only">Delete release</span></th>
               </tr>
             </thead>
             <tbody>
@@ -110,14 +114,15 @@ function ReleaseListPage() {
               ) : (
                 releases.map((release) => (
                   <tr key={release.id}>
-                    <td className="release-name">{release.name}</td>
+                    <td className="release-name"><Link to={`/releases/${release.id}`}>{release.name}</Link></td>
                     <td className="release-date">{formatDate(release.releaseDate)}</td>
                     <td>
-                      <StatusBadge status={release.lifecycleStatus} />
+                      <StatusBadge status={release.status} />
                     </td>
                     <td>
                       <button
                         className="btn btn-sm btn-view"
+                        aria-label={`View ${release.name}`}
                         onClick={() => navigate(`/releases/${release.id}`)}
                       >
                         View <span className="btn-icon-sm">👁</span>
@@ -126,6 +131,7 @@ function ReleaseListPage() {
                     <td>
                       <button
                         className="btn btn-sm btn-delete"
+                        aria-label={`Delete ${release.name}`}
                         onClick={() => setDeleteTarget(release)}
                       >
                         Delete <span className="btn-icon-sm">🗑</span>
@@ -137,6 +143,14 @@ function ReleaseListPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {!loading && !error && (offset > 0 || hasNextPage) && (
+        <nav className="pagination" aria-label="Release pages">
+          <button className="btn btn-secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>Previous</button>
+          <span>Page {Math.floor(offset / 20) + 1}</span>
+          <button className="btn btn-secondary" disabled={!hasNextPage} onClick={() => setOffset(offset + 20)}>Next</button>
+        </nav>
       )}
 
       <NewReleaseModal
