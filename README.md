@@ -150,7 +150,7 @@ Read-only browser checks also verified the public desktop/mobile list, detail na
 
 ## Stress testing
 
-The runner refuses remote API/database hosts. Hosted stress tests require separate approval. Functional deployed smoke tests are separate from stress testing.
+The normal runner refuses remote API/database hosts. A separate hosted runner requires explicit execution and quota-confirmation/owner-waiver flags. Hosted tests were authorized after the owner accepted possible free-quota pauses; no paid plan was changed. Functional deployed smoke tests are separate from stress testing.
 
 ```sh
 npm run benchmark -- --label baseline --concurrency 1,10,25,50,100,150,200,300 --duration 10
@@ -168,12 +168,24 @@ A separate extension found pooled p95 above one second at 400 workers, then fail
 
 Local results cannot establish Vercel/Neon capacity: cold starts, network, quotas and multiple function instances differ. Ten-second stages are exploratory, not sustained-load guarantees. The first exploratory baseline is retained separately because it reused temporary names between stages after timed-out creates; the corrected comparison fixes that issue. No browser test or Docker build ran during the corrected comparison. A higher-level optimization opportunity is cursor pagination/projection for much larger datasets; further work should profile before adding caches or infrastructure.
 
+### Hosted capped experiment
+
+Both deployed versions completed the approved stages (1, 10, 25, 50, 100, 150 concurrent workers) with **zero failures**. At 150 workers, baseline p95 was **350.62 ms** and pooled p95 was **370.76 ms**. This experiment does **not** establish a hosted capacity improvement or an exact breaking point. The local connection-exhaustion result must not be presented as a hosted failure.
+
+Requests including warm-up: **4,838 baseline + 4,848 pooled = 9,686**, below the approved 5,000/version cap. The same database had three active demo releases before each variant; each run added the same 1,000 background + 150 worker rows. All six GraphQL operations were exercised, using the same deployment-protection bypass mechanism on both immutable deployment URLs. Temporary rows were removed after allowing timed-out functions to drain; both cleanup checks found zero remaining test rows.
+
+The hosted runner has 10-second stage ceilings and per-stage request budgets; high-concurrency stages finished in roughly 3–4 seconds when their budgets were reached. Baseline ran first, pooled second, once each. Autoscaling, caches, network and other cloud variability can affect latency. Both versions already use the Neon pooled endpoint, which differs from local direct PostgreSQL. Healthy here means <1% errors and successful p95 <1s, not a sustained-load guarantee or a human-user count.
+
+Evidence: [hosted report](benchmarks/HOSTED-RESULTS.md), [baseline JSON](benchmarks/hosted-baseline.json), [pooled JSON](benchmarks/hosted-optimized.json), and [hosted chart](benchmarks/hosted-comparison.html). Regenerate with `node scripts/report-hosted.mjs`.
+
+Manual replay requires private, ignored Vercel environment/project files containing the database URL and automation bypass. Never commit or display those files. The explicit command after fresh owner approval and quota verification is `node scripts/benchmark-hosted.mjs --execute --quota-confirmed`; use `--quota-waived` only when the owner explicitly accepts free-quota pause risk. The script fixes the two authorized deployment hosts, enforces 5,000 total calls/version and at most 150 workers, and stops on provider throttling/quota responses. It does not upgrade plans. No exact billed usage invoice was available; Vercel Hobby and Neon Free were confirmed.
+
 ## Deployment and submission
 
 Vercel project `release-check-server` is linked to GitHub; production branch is `main`. Deploy this feature branch explicitly without merging. Connect free Neon under prefix `RELEASECHECK`, migrate/seed using its PostgreSQL URL securely, then deploy with `vercel --prod`. Keep TLS verification enabled.
 
-The pre-pooling API/UI deployment is preserved at https://release-check-server-5s913jimo-depressions-projects.vercel.app (Vercel deployment protection applies). The main public URL serves the optimized version after deployment. `vercel curl /api/health --deployment <baseline-url>` can verify the protected deployment using your signed-in CLI. On Git Bash/Windows, set `MSYS_NO_PATHCONV=1` to prevent `/api/health` being rewritten to a Windows path. This preserved deployment shares the hosted demo database; it has not been stress-tested.
+The pre-pooling API/UI deployment is preserved at https://release-check-server-5s913jimo-depressions-projects.vercel.app (Vercel deployment protection applies). The main public URL serves the optimized version after deployment. `vercel curl /api/health --deployment <baseline-url>` can verify the protected deployment using your signed-in CLI. On Git Bash/Windows, set `MSYS_NO_PATHCONV=1` to prevent `/api/health` being rewritten to a Windows path. This preserved deployment shares the hosted demo database and was included in the capped hosted experiment.
 
-Video still requires the owner's face and English narration for 2–5 minutes: show deployed UI/API, actual initial breaking point, optimization reasoning, and final limits. Hosted load evidence remains pending approval. See [docs/DEMO.md](docs/DEMO.md) for the recording plan and commands. Submission: https://forms.gle/ER387znmXfN4MvzdA.
+Video still requires the owner's face and English narration for 2–5 minutes: show deployed UI/API, actual initial breaking point, optimization reasoning, and final limits. Hosted evidence is recorded, but no hosted failure point was reached within the approved cap. Local failure evidence exists separately; do not relabel it as hosted. If the evaluator requires failures specifically against deployed URLs, further authorized testing would be needed. See [docs/DEMO.md](docs/DEMO.md) for the recording plan and commands. Submission: https://forms.gle/ER387znmXfN4MvzdA.
 
 References: [pg pooling](https://node-postgres.com/features/pooling), [Vercel pooling](https://vercel.com/kb/guide/connection-pooling-with-functions), [Neon pooling](https://neon.com/docs/connect/connection-pooling), [GraphQL HTTP](https://github.com/graphql/graphql-http), [depth limits](https://github.com/graphile/depth-limit).

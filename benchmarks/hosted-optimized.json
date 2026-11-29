@@ -1,0 +1,216 @@
+{
+  "label": "hosted-optimized",
+  "endpoint": "https://release-check-server-df1xi62r5-depressions-projects.vercel.app/api/graphql",
+  "deployment": "pooled deployment dpl_2UeU1McsmsWFwPv65GsMA3JKna8f",
+  "runnerCommit": "3fb5d2b656ce40d073f058e510bb7804c2b8abf2",
+  "startedAt": "2026-11-29T04:34:18.729Z",
+  "quotaCheck": "Owner waived remaining-quota verification; free plans confirmed, no paid upgrades.",
+  "requestCap": 5000,
+  "maxConcurrency": 150,
+  "timeoutMs": 5000,
+  "durationSeconds": 10,
+  "stageBudgets": [
+    150,
+    350,
+    600,
+    900,
+    1300,
+    1600
+  ],
+  "warmupRequests": 25,
+  "backgroundRows": 1000,
+  "workerRows": 150,
+  "workload": "Each worker cycles 3 list, 3 detail, 2 step, 1 notes, 1 create+delete pair; closed-loop, no think time, one in-flight request per worker.",
+  "healthCriteria": "error rate <1% AND successful p95 <1000ms",
+  "headers": "Both immutable deployment URLs use the same automation-bypass mechanism. Secret omitted.",
+  "stages": [
+    {
+      "concurrency": 1,
+      "requests": 73,
+      "successes": 73,
+      "failures": 0,
+      "errorPercent": 0,
+      "elapsedSeconds": 10.07,
+      "successfulRequestsPerSecond": 7.25,
+      "p50Ms": 135.01,
+      "p95Ms": 156.86,
+      "successfulP95Ms": 156.86,
+      "healthy": true,
+      "codes": {
+        "OK": 73
+      },
+      "httpStatuses": {
+        "200": 73
+      },
+      "operations": {
+        "list": 21,
+        "detail": 21,
+        "step": 13,
+        "notes": 6,
+        "create": 6,
+        "delete": 6
+      },
+      "responseBytes": 87397,
+      "endCondition": "stage duration"
+    },
+    {
+      "concurrency": 10,
+      "requests": 350,
+      "successes": 350,
+      "failures": 0,
+      "errorPercent": 0,
+      "elapsedSeconds": 5.64,
+      "successfulRequestsPerSecond": 62.07,
+      "p50Ms": 133.28,
+      "p95Ms": 157.07,
+      "successfulP95Ms": 157.07,
+      "healthy": true,
+      "codes": {
+        "OK": 350
+      },
+      "httpStatuses": {
+        "200": 350
+      },
+      "operations": {
+        "list": 97,
+        "detail": 93,
+        "step": 63,
+        "notes": 32,
+        "create": 33,
+        "delete": 32
+      },
+      "responseBytes": 404750,
+      "endCondition": "stage request cap"
+    },
+    {
+      "concurrency": 25,
+      "requests": 600,
+      "successes": 600,
+      "failures": 0,
+      "errorPercent": 0,
+      "elapsedSeconds": 3.49,
+      "successfulRequestsPerSecond": 171.88,
+      "p50Ms": 133.85,
+      "p95Ms": 163.57,
+      "successfulP95Ms": 163.57,
+      "healthy": true,
+      "codes": {
+        "OK": 600
+      },
+      "httpStatuses": {
+        "200": 600
+      },
+      "operations": {
+        "detail": 170,
+        "list": 166,
+        "step": 106,
+        "create": 54,
+        "notes": 53,
+        "delete": 51
+      },
+      "responseBytes": 709509,
+      "endCondition": "stage request cap"
+    },
+    {
+      "concurrency": 50,
+      "requests": 900,
+      "successes": 900,
+      "failures": 0,
+      "errorPercent": 0,
+      "elapsedSeconds": 3.78,
+      "successfulRequestsPerSecond": 238.07,
+      "p50Ms": 137.25,
+      "p95Ms": 922.49,
+      "successfulP95Ms": 922.49,
+      "healthy": true,
+      "codes": {
+        "OK": 900
+      },
+      "httpStatuses": {
+        "200": 900
+      },
+      "operations": {
+        "list": 239,
+        "detail": 242,
+        "step": 167,
+        "notes": 85,
+        "create": 84,
+        "delete": 83
+      },
+      "responseBytes": 1023866,
+      "endCondition": "stage request cap"
+    },
+    {
+      "concurrency": 100,
+      "requests": 1300,
+      "successes": 1300,
+      "failures": 0,
+      "errorPercent": 0,
+      "elapsedSeconds": 4.09,
+      "successfulRequestsPerSecond": 317.6,
+      "p50Ms": 198.68,
+      "p95Ms": 582.45,
+      "successfulP95Ms": 582.45,
+      "healthy": true,
+      "codes": {
+        "OK": 1300
+      },
+      "httpStatuses": {
+        "200": 1300
+      },
+      "operations": {
+        "list": 345,
+        "step": 240,
+        "create": 121,
+        "detail": 360,
+        "notes": 122,
+        "delete": 112
+      },
+      "responseBytes": 1493897,
+      "endCondition": "stage request cap"
+    },
+    {
+      "concurrency": 150,
+      "requests": 1600,
+      "successes": 1600,
+      "failures": 0,
+      "errorPercent": 0,
+      "elapsedSeconds": 3.34,
+      "successfulRequestsPerSecond": 479.64,
+      "p50Ms": 284.15,
+      "p95Ms": 370.76,
+      "successfulP95Ms": 370.76,
+      "healthy": true,
+      "codes": {
+        "OK": 1600
+      },
+      "httpStatuses": {
+        "200": 1600
+      },
+      "operations": {
+        "list": 434,
+        "detail": 440,
+        "create": 147,
+        "step": 293,
+        "notes": 144,
+        "delete": 142
+      },
+      "responseBytes": 1862283,
+      "endCondition": "stage request cap"
+    }
+  ],
+  "attemptedRequests": 4848,
+  "cleanup": {
+    "completed": true,
+    "removedRows": 1595,
+    "remainingRows": 0,
+    "prefix": "hosted-benchmark-eb7cb542-e25c-4482-88a4-90b9f9bfa77d-"
+  },
+  "databaseBefore": {
+    "bytes": "9404416",
+    "active_rows": 3
+  },
+  "result": "completed within cap",
+  "databaseAfterBytes": "10625024",
+  "finishedAt": "2026-11-29T04:35:22.311Z"
+}

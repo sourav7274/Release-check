@@ -4,7 +4,9 @@ Record your face and screen, speak in English, and open the public deployed link
 
 ## Evidence remaining before the assignment video
 
-The implementation includes LOCAL before/after stress evidence. Deployed stress tests have NOT been authorized or run. Do not describe local concurrency as deployed capacity or claim client timeouts prove dropped requests. The assignment asks for deployed API calls and visible initial failures/final constraints; obtain approval and measure hosted baseline and optimized deployments before claiming those hosted limits. Both versions share the same Neon free database; test separately, keep the same data/workload, and observe quotas.
+The implementation includes both LOCAL before/after stress evidence and an approved capped HOSTED experiment. The hosted baseline and pooled versions both had zero failures through 150 concurrent workers, so their breaking points were not reached. At 150 workers, baseline p95 was 350.62ms and pooled p95 was 370.76ms; no hosted capacity gain was established. Reports are in `benchmarks/HOSTED-RESULTS.md` and `benchmarks/RESULTS.md`.
+
+The assignment asks for visible initial failures and final constraints. Local failures exist, but do not describe them as hosted failures, claim client timeouts prove dropped requests, or claim that 150 is the deployed maximum. If failures must be against deployed URLs, further testing beyond the current cap would need fresh approval. Both hosted runs together used 9,686 calls, and all their temporary rows were removed. No paid plan changes were made.
 
 The baseline deployment is protected: https://release-check-server-5s913jimo-depressions-projects.vercel.app. The optimized public app is https://release-check-server.vercel.app. Hosted automation may need Vercel's protection-bypass mechanism; never reveal its secret in the recording.
 
@@ -18,7 +20,7 @@ The baseline deployment is protected: https://release-check-server-5s913jimo-dep
 
 **2:00–2:45 — Optimization and final results.** Show the database helper changing to one shared pool capped at ten connections. Explain reuse, bounded queueing, idle cleanup on Vercel and Neon pooling across instances. Current LOCAL matched result: 150 and 300 workers had zero failures; 300-worker p95 was about 630ms. Highest sampled healthy stage improved from 50 to 300 under the chosen <1% errors / successful p95 <1s criteria.
 
-**2:45–3:30 — Remaining limits and proof.** The separate LOCAL extension misses latency at 400 and sees failures at 800; the pool does not remove CPU or queue limits. Show the README, automated tests and results JSON. If hosted tests have since been approved/completed, use their actual numbers and raw evidence, and clearly distinguish them from the local experiment. Close with the deployed link and GitHub repository.
+**2:45–3:30 — Remaining limits and proof.** The separate LOCAL extension misses latency at 400 and sees failures at 800; the pool does not remove CPU or queue limits. Show the hosted report: both versions passed the approved 150-worker cap with zero failures, so no hosted breaking point or capacity gain was established. Hosted high-concurrency stages were short bursts (roughly 3–4s) because of request budgets. Show the README, automated tests and raw JSON; distinguish local and hosted results. Close with the deployed link and GitHub repository.
 
 ## Safe deployed query in browser console
 
