@@ -76,7 +76,9 @@ try {
   const ids = seeded.rows.map(r => r.id);
   console.log(`LOCAL ${values.label}: ${datasetSize} background releases, PostgreSQL max_connections=${metadata.maxConnections}, timeout=${timeoutMs}ms`);
   console.log('Warm-up: 25 sequential list requests (excluded from results).');
-  for (let i = 0; i < 25; i++) await send(list);
+  for (let i = 0; i < 25; i++) {
+    if (!(await send(list))?.releases) throw new Error('API warm-up failed. Start a healthy local API before benchmarking.');
+  }
 
   for (const concurrency of levels) {
     const stage = { concurrency, codes: {}, operations: {}, latencies: [], successLatencies: [] };
