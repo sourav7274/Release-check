@@ -10,7 +10,7 @@ test('create, open, update steps and notes, refresh, and delete on desktop/mobil
   await page.getByLabel('Due date and time').fill('2026-12-20T18:30');
   await page.getByLabel('Additional Info', { exact: true }).fill('E2E initial notes');
   await page.getByRole('button', { name: 'Create Release', exact: true }).click();
-  await page.getByRole('link', { name, exact: true }).click();
+  await expect(page.getByText(name, { exact: true }).last()).toBeVisible();
   await expect(page.getByText('Planned', { exact: true })).toBeVisible();
   const checkboxes = page.getByRole('checkbox');
   await checkboxes.first().check();
@@ -21,7 +21,7 @@ test('create, open, update steps and notes, refresh, and delete on desktop/mobil
   await expect(page.getByText('Ongoing', { exact: true })).toBeVisible();
   await page.getByLabel('Additional remarks / tasks').fill('E2E updated notes');
   await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('link', { name, exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Notes saved.' })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Additional remarks / tasks')).toHaveValue('E2E updated notes');
   await expect(checkboxes.first()).not.toBeChecked();

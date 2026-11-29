@@ -64,15 +64,9 @@ function ReleaseDetailPage() {
     if (!release) return;
     setSaving(true);
     try {
-      await updateReleaseInfo(id, additionalInfo.trim() || null);
-      // Navigate back to the home page immediately after a successful save
-      // Passing the toast message via state so the home page can display it
-      navigate('/', { 
-        state: { 
-          toast: { message: 'Release updated successfully!', type: 'success' } 
-        },
-        replace: true // Replace current history entry
-      });
+      const updated = await updateReleaseInfo(id, additionalInfo.trim() || null);
+      setRelease(updated);
+      setToast({ message: 'Notes saved.', type: 'success' });
     } catch (err) {
       console.error('Failed to save additional info:', err);
       // Try to extract a friendly error message from the response

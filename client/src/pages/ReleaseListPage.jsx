@@ -50,10 +50,8 @@ function ReleaseListPage() {
   }, [location, offset]);
 
   const handleCreate = async (data) => {
-    await createRelease(data);
-    if (offset === 0) await loadReleases();
-    else setOffset(0);
-    setToast({ message: 'Release created successfully!', type: 'success' });
+    const created = await createRelease(data);
+    navigate(`/releases/${created.id}`);
   };
 
   const handleConfirmDelete = async () => {
