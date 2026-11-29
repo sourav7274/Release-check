@@ -23,7 +23,7 @@ const schema = buildSchema(`
   type ReleasePage { nodes: [Release!]!, pageInfo: PageInfo! }
   input CreateReleaseInput { name: String!, releaseDate: String!, additionalInfo: String }
   type Query {
-    releases(limit: Int = 20, offset: Int = 0, sort: ReleaseSort = STATUS): ReleasePage!
+    releases(limit: Int = 20, offset: Int = 0, sort: ReleaseSort = STATUS, statuses: [ReleaseStatus!]): ReleasePage!
     release(id: ID!): Release!
     steps: [StepDefinition!]!
   }
@@ -76,11 +76,13 @@ function safeResolver(fn) {
 
 const rootValue = {
   steps: () => STEPS,
-  releases: safeResolver(async ({ limit, offset, sort }) => {
-    validate(z.object({ limit: z.number().int().min(1).max(100), offset: z.number().int().min(0).max(100000), sort: z.enum(['STATUS', 'DATE_ASC', 'DATE_DESC']) }), { limit, offset, sort });
-    const result = await db.query(`SELECT * FROM releases WHERE deleted_at IS NULL
+  releases: safeResolver(async ({ limit, offset, sort, statuses }) => {
+    validate(z.object({ limit: z.number().int().min(1).max(100), offset: z.number().int().min(0).max(100000), sort: z.enum(['STATUS', 'DATE_ASC', 'DATE_DESC']),
+      statuses: z.array(z.enum(['planned', 'ongoing', 'done'])).max(3).nullable().optional() }), { limit, offset, sort, statuses });
+    // statuses omitted/null = every status; an empty list matches nothing.
+    const result = await db.query(`SELECT * FROM releases WHERE deleted_at IS NULL AND ($3::text[] IS NULL OR status = ANY($3::text[]))
       ORDER BY ${releaseOrders[sort]}
-      LIMIT $1 OFFSET $2`, [limit + 1, offset]);
+      LIMIT $1 OFFSET $2`, [limit + 1, offset, statuses ?? null]);
     const hasNextPage = result.rows.length > limit;
     return { nodes: result.rows.slice(0, limit).map(toRelease), pageInfo: { hasNextPage, nextOffset: hasNextPage ? offset + limit : null } };
   }),

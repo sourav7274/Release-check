@@ -121,6 +121,12 @@ test('status/date sorting applies across pages and rejects unsupported orders', 
   assert.ok(status.every((row, i) => !i || priority[status[i - 1].status] <= priority[row.status]));
   assert.ok(releases.every(r => status.some(row => row.id === r.id)));
   assert.ok((await request('{releases(sort:NAME){nodes{id}}}')).errors);
+  const filtered = (await request('{releases(statuses:[done, planned], limit:100){nodes{id status}}}')).data.releases.nodes;
+  assert.ok(filtered.length && filtered.every(row => row.status === 'done' || row.status === 'planned'));
+  assert.ok(filtered.some(row => row.id === releases[0].id) && filtered.some(row => row.id === releases[2].id));
+  assert.ok(!filtered.some(row => row.id === releases[1].id));
+  assert.deepEqual((await request('{releases(statuses:[]){nodes{id}}}')).data.releases.nodes, []);
+  assert.ok((await request('{releases(statuses:[archived]){nodes{id}}}')).errors);
 });
 
 test('malformed/oversized requests fail and health checks real PostgreSQL', async () => {
