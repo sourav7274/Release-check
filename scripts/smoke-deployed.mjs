@@ -17,7 +17,7 @@ try {
   const health = await fetch(new URL('/api/health', origin), { signal: AbortSignal.timeout(15000) });
   assert.equal(health.status, 200);
   assert.equal((await health.json()).database, 'postgresql');
-  checked('Public health endpoint reaches PostgreSQL');
+  checked('Health endpoint reaches PostgreSQL');
   const ui = await fetch(origin);
   assert.equal(ui.status, 200);
   const html = await ui.text();
@@ -25,7 +25,7 @@ try {
   for (const path of html.match(/\/assets\/[^"\s]+\.(?:js|css)/g) || []) {
     assert.equal((await fetch(new URL(path, origin))).status, 200);
   }
-  checked('Public UI and built assets load');
+  checked('UI and built assets load');
   const input = { name: `Smoke ${randomUUID()}`, releaseDate: '2026-12-20T18:30:00+05:30', additionalInfo: 'Deployed smoke test' };
   const created = await gql('mutation($input:CreateReleaseInput!){createRelease(input:$input){id status releaseDate steps{key completed}}}', { input });
   assert.ok(!created.errors, JSON.stringify(created.errors));
