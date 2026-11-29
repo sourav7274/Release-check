@@ -104,6 +104,25 @@ test('SQL generated status matches all 128 completion combinations and invalid s
   await assert.rejects(db.query('UPDATE releases SET step_state=$2::jsonb WHERE id=$1', [release.id, '{}']), { code: '23514' });
 });
 
+test('status/date sorting applies across pages and rejects unsupported orders', async () => {
+  const releases = [];
+  for (let i = 0; i < 3; i++) releases.push((await create()).data.createRelease);
+  const dates = ['1900-01-01T00:00:00Z', '1950-01-01T00:00:00Z', '9999-01-01T00:00:00Z'];
+  for (let i = 0; i < releases.length; i++) {
+    const state = Object.fromEntries(STEPS.map((step, key) => [step.key, i === 2 || (i === 1 && key === 0)]));
+    await db.query('UPDATE releases SET release_date=$2, step_state=$3::jsonb WHERE id=$1', [releases[i].id, dates[i], JSON.stringify(state)]);
+  }
+  const query = 'query($sort:ReleaseSort!, $offset:Int!){releases(sort:$sort,limit:1,offset:$offset){nodes{id status releaseDate} pageInfo{hasNextPage}}}';
+  assert.equal((await request(query, { sort: 'DATE_ASC', offset: 0 })).data.releases.nodes[0].id, releases[0].id);
+  assert.equal((await request(query, { sort: 'DATE_ASC', offset: 1 })).data.releases.nodes[0].id, releases[1].id);
+  assert.equal((await request(query, { sort: 'DATE_DESC', offset: 0 })).data.releases.nodes[0].id, releases[2].id);
+  const status = (await request('{releases(sort:STATUS,limit:100){nodes{id status}}}')).data.releases.nodes;
+  const priority = { ongoing: 0, planned: 1, done: 2 };
+  assert.ok(status.every((row, i) => !i || priority[status[i - 1].status] <= priority[row.status]));
+  assert.ok(releases.every(r => status.some(row => row.id === r.id)));
+  assert.ok((await request('{releases(sort:NAME){nodes{id}}}')).errors);
+});
+
 test('malformed/oversized requests fail and health checks real PostgreSQL', async () => {
   const health = await fetch(endpoint.replace('/graphql', '/health'));
   assert.equal(health.status, 200);

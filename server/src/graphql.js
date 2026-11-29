@@ -6,6 +6,7 @@ const { getDefaultStepState } = require('./utils/computeStatus');
 
 const schema = buildSchema(`
   enum ReleaseStatus { planned ongoing done }
+  enum ReleaseSort { STATUS DATE_ASC DATE_DESC }
   type StepDefinition { key: String!, label: String! }
   type ReleaseStep { key: String!, label: String!, completed: Boolean! }
   type Release {
@@ -22,7 +23,7 @@ const schema = buildSchema(`
   type ReleasePage { nodes: [Release!]!, pageInfo: PageInfo! }
   input CreateReleaseInput { name: String!, releaseDate: String!, additionalInfo: String }
   type Query {
-    releases(limit: Int = 20, offset: Int = 0): ReleasePage!
+    releases(limit: Int = 20, offset: Int = 0, sort: ReleaseSort = STATUS): ReleasePage!
     release(id: ID!): Release!
     steps: [StepDefinition!]!
   }
@@ -42,6 +43,12 @@ const createSchema = z.object({
   additionalInfo: notesSchema,
 }).strict();
 const stepSchema = z.object({ id: idSchema, key: z.enum(STEPS.map(s => s.key)), completed: z.boolean() }).strict();
+// SQL ordering is selected only from these fixed strings, never client-supplied SQL.
+const releaseOrders = {
+  STATUS: "CASE status WHEN 'ongoing' THEN 0 WHEN 'planned' THEN 1 ELSE 2 END, release_date, id",
+  DATE_ASC: 'release_date ASC, id ASC',
+  DATE_DESC: 'release_date DESC, id ASC',
+};
 
 function validate(validator, input) {
   const parsed = validator.safeParse(input);
@@ -69,10 +76,10 @@ function safeResolver(fn) {
 
 const rootValue = {
   steps: () => STEPS,
-  releases: safeResolver(async ({ limit, offset }) => {
-    validate(z.object({ limit: z.number().int().min(1).max(100), offset: z.number().int().min(0).max(100000) }), { limit, offset });
+  releases: safeResolver(async ({ limit, offset, sort }) => {
+    validate(z.object({ limit: z.number().int().min(1).max(100), offset: z.number().int().min(0).max(100000), sort: z.enum(['STATUS', 'DATE_ASC', 'DATE_DESC']) }), { limit, offset, sort });
     const result = await db.query(`SELECT * FROM releases WHERE deleted_at IS NULL
-      ORDER BY CASE status WHEN 'ongoing' THEN 0 WHEN 'planned' THEN 1 ELSE 2 END, release_date, id
+      ORDER BY ${releaseOrders[sort]}
       LIMIT $1 OFFSET $2`, [limit + 1, offset]);
     const hasNextPage = result.rows.length > limit;
     return { nodes: result.rows.slice(0, limit).map(toRelease), pageInfo: { hasNextPage, nextOffset: hasNextPage ? offset + limit : null } };
