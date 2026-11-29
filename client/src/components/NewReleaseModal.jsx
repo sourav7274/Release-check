@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Dialog from './Dialog.jsx';
 
 function NewReleaseModal({ isOpen, onClose, onSubmit }) {
   const [name, setName] = useState('');
@@ -28,32 +29,26 @@ function NewReleaseModal({ isOpen, onClose, onSubmit }) {
       onClose();
     } catch (err) {
       console.error('Failed to create release:', err);
-      // Try to extract a friendly error message from the response
-      try {
-          const body = await err.response?.json();
-          setError(body?.error || 'Failed to create release');
-      } catch {
-          setError(err.message || 'Failed to create release');
-      }
+      setError(err.message || 'Failed to create release');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <Dialog titleId="new-release-title" onClose={onClose} busy={loading}>
         <div className="modal-header">
-          <h2>New Release</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
+          <h2 id="new-release-title">New Release</h2>
+          <button className="modal-close" onClick={onClose} disabled={loading} aria-label="Close">×</button>
         </div>
-        {error && <div className="error-message" style={{ margin: '0 0 var(--spacing-md) 0' }}>{error}</div>}
+        {error && <div className="error-message" role="alert">{error}</div>}
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
             <label htmlFor="release-name">Release Name *</label>
             <input
               id="release-name"
               type="text"
+              maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Version 1.0.0"
@@ -61,19 +56,22 @@ function NewReleaseModal({ isOpen, onClose, onSubmit }) {
             />
           </div>
           <div className="form-group">
-            <label htmlFor="release-date">Due Date *</label>
+            <label htmlFor="release-date">Due date and time *</label>
             <input
               id="release-date"
-              type="date"
+              type="datetime-local"
+              aria-describedby="date-hint"
               value={releaseDate}
               onChange={(e) => setReleaseDate(e.target.value)}
               required
             />
+            <small id="date-hint">Your local timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).</small>
           </div>
           <div className="form-group">
             <label htmlFor="release-info">Additional Info</label>
             <textarea
               id="release-info"
+              maxLength={10000}
               value={additionalInfo}
               onChange={(e) => setAdditionalInfo(e.target.value)}
               placeholder="Optional notes about this release"
@@ -81,14 +79,13 @@ function NewReleaseModal({ isOpen, onClose, onSubmit }) {
             />
           </div>
           <div className="modal-actions">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={loading}>
               {loading ? 'Creating...' : 'Create Release'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 

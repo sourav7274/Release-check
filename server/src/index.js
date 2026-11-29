@@ -1,37 +1,17 @@
-const express = require('express');
-const cors = require('cors');
-const releasesRouter = require('./routes/releases');
+const app = require('./app');
+const db = require('./db');
 
-const app = express();
-const PORT = process.env.PORT || 3001;
-
-// Middleware
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-}));
-app.use(express.json());
-
-// Routes
-app.use('/api/releases', releasesRouter);
-
-// Steps endpoint is mounted on the releases router as /api/releases/steps
-// But let's also provide a top-level convenience route
-app.get('/api/steps', (req, res) => {
-  const STEPS = require('./constants/steps');
-  res.json(STEPS);
-});
-
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
-});
-
-// Start server only if not in a serverless environment
-if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+if (require.main === module) {
+  db.databaseConfig();
+  const server = app.listen(Number(process.env.PORT || 3001), process.env.HOST || '0.0.0.0', () => {
+    console.log(`ReleaseCheck API listening on port ${process.env.PORT || 3001}`);
   });
+  async function shutdown() {
+    server.close(async () => { await db.close(); process.exit(0); });
+    setTimeout(() => process.exit(1), 5000).unref();
+  }
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 module.exports = app;

@@ -15,8 +15,8 @@ function Toast({ message, type = 'success', onClose, duration = 3000 }) {
   };
 
   return (
-    <div className={`toast toast--${type}`}>
-      <span className="toast-icon">{icons[type]}</span>
+    <div className={`toast toast--${type}`} role={type === 'error' ? 'alert' : 'status'}>
+      <span className="toast-icon" aria-hidden="true">{icons[type]}</span>
       <span className="toast-message">{message}</span>
     </div>
   );

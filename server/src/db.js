@@ -1,21 +1,23 @@
-const mongoose = require('mongoose');
-require('dotenv').config();
+const { Client } = require('pg');
+const path = require('node:path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env.local'), quiet: true });
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 
-const MONGODB_URI = process.env.MONGODB_URI || process.env.DATABASE_URL;
-const USE_MOCK_DB = process.env.USE_MOCK_DB === 'true';
-
-let db;
-
-if (USE_MOCK_DB || !MONGODB_URI) {
-  console.log('⚠️ Using Mock Database');
-  db = require('./mock-db');
-} else {
-  // Use Mongoose for MongoDB
-  mongoose.connect(MONGODB_URI)
-    .then(() => console.log('🚀 Connected to MongoDB'))
-    .catch(err => console.error('❌ MongoDB connection error:', err));
-  
-  db = mongoose.connection;
+function databaseConfig() {
+  const connectionString = process.env.RELEASECHECK_DATABASE_URL || process.env.DATABASE_URL;
+  if (!connectionString || !/^postgres(ql)?:\/\//.test(connectionString)) {
+    throw new Error('Set DATABASE_URL to a PostgreSQL connection string. See .env.example.');
+  }
+  return { connectionString, connectionTimeoutMillis: 2000, statement_timeout: 3000, application_name: 'release-check' };
 }
 
-module.exports = db;
+// Initial implementation: one connection per operation. Benchmark before pooling.
+async function query(text, values) {
+  const client = new Client(databaseConfig());
+  try {
+    await client.connect();
+    return await client.query(text, values);
+  } finally { await client.end(); }
+}
+
+module.exports = { query, databaseConfig, close: async () => {} };
