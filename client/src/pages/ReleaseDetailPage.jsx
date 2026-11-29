@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchRelease, setReleaseStep, updateReleaseInfo, deleteRelease } from '../services/api.js';
 import Breadcrumb from '../components/Breadcrumb.jsx';
@@ -6,11 +6,19 @@ import ConfirmModal from '../components/ConfirmModal.jsx';
 import Toast from '../components/Toast.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 
+function withStep(current, releaseId, key, completed) {
+  if (!current || current.id !== releaseId) return current;
+  const steps = current.steps.map(step => step.key === key ? { ...step, completed } : step);
+  const count = steps.filter(step => step.completed).length;
+  return { ...current, steps, status: count === 0 ? 'planned' : count === steps.length ? 'done' : 'ongoing' };
+}
+
 function ReleaseDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [release, setRelease] = useState(null);
-  const [updatingStep, setUpdatingStep] = useState(false);
+  const [pendingSteps, setPendingSteps] = useState(() => new Set());
+  const pendingStepsRef = useRef(new Set());
   const [reload, setReload] = useState(0);
   const [additionalInfo, setAdditionalInfo] = useState('');
   const [loading, setLoading] = useState(true);
@@ -40,28 +48,29 @@ function ReleaseDetailPage() {
   }, [id, reload]);
 
   const handleStepToggle = async (stepKey) => {
-    if (!release || updatingStep) return;
+    if (!release || saving || pendingStepsRef.current.has(stepKey)) return;
     const completed = !release.steps.find(s => s.key === stepKey).completed;
-    const previousRelease = release;
-    const steps = release.steps.map(s => s.key === stepKey ? { ...s, completed } : s);
-    const count = steps.filter(s => s.completed).length;
-    setRelease({ ...release, steps, status: count === 0 ? 'planned' : count === steps.length ? 'done' : 'ongoing' });
-    setUpdatingStep(true);
+    pendingStepsRef.current.add(stepKey);
+    setPendingSteps(new Set(pendingStepsRef.current));
+    setRelease(current => withStep(current, id, stepKey, completed));
 
     try {
       const updated = await setReleaseStep(id, stepKey, completed);
-      setRelease(updated);
+      // Other step responses may arrive out of order. Merge only this step.
+      const savedStep = updated.steps.find(step => step.key === stepKey);
+      setRelease(current => withStep(current, id, stepKey, savedStep.completed));
     } catch (err) {
-      setRelease(previousRelease);
+      setRelease(current => withStep(current, id, stepKey, !completed));
       console.error('Failed to update step:', err);
       setToast({ message: err.message, type: 'error' });
     } finally {
-      setUpdatingStep(false);
+      pendingStepsRef.current.delete(stepKey);
+      setPendingSteps(new Set(pendingStepsRef.current));
     }
   };
 
   const handleSaveInfo = async () => {
-    if (!release) return;
+    if (!release || pendingStepsRef.current.size > 0) return;
     setSaving(true);
     try {
       const updated = await updateReleaseInfo(id, additionalInfo.trim() || null);
@@ -136,7 +145,7 @@ function ReleaseDetailPage() {
             <input
               type="checkbox"
               checked={step.completed}
-              disabled={updatingStep || saving}
+              disabled={pendingSteps.has(step.key) || saving}
               onChange={() => handleStepToggle(step.key)}
               className="checklist-checkbox"
             />
@@ -162,7 +171,7 @@ function ReleaseDetailPage() {
           <button
             className="btn btn-primary btn-save"
             onClick={handleSaveInfo}
-            disabled={saving || updatingStep}
+            disabled={saving || pendingSteps.size > 0}
           >
             {saving ? 'Saving...' : 'Save'} ✓
           </button>
