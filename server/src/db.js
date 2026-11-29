@@ -1,4 +1,4 @@
-const { Client } = require('pg');
+const { Pool } = require('pg');
 const path = require('node:path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env.local'), quiet: true });
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
@@ -11,13 +11,22 @@ function databaseConfig() {
   return { connectionString, connectionTimeoutMillis: 2000, statement_timeout: 3000, application_name: 'release-check' };
 }
 
-// Initial implementation: one connection per operation. Benchmark before pooling.
-async function query(text, values) {
-  const client = new Client(databaseConfig());
-  try {
-    await client.connect();
-    return await client.query(text, values);
-  } finally { await client.end(); }
+let pool;
+function getPool() {
+  if (!pool) {
+    pool = new Pool({ ...databaseConfig(), max: 10, idleTimeoutMillis: 5000, allowExitOnIdle: true });
+    pool.on('error', error => console.error('Idle database connection failed:', error.code || error.name));
+    if (process.env.VERCEL) {
+      // Close idle connections before a Vercel function instance is suspended.
+      require('@vercel/functions').attachDatabasePool(pool);
+    }
+  }
+  return pool;
 }
 
-module.exports = { query, databaseConfig, close: async () => {} };
+function query(text, values) { return getPool().query(text, values); }
+async function close() {
+  if (pool) { const current = pool; pool = undefined; await current.end(); }
+}
+
+module.exports = { query, databaseConfig, close };

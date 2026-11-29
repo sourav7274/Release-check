@@ -123,6 +123,7 @@ Indexes: UUID primary key; partial unique index on `lower(btrim(name))` for acti
 - **Testing:** exhaustive status unit tests, real-PostgreSQL integration tests for persistence/constraints/concurrency, and desktop/mobile browser workflows. Integration tests require an explicit local test database.
 - **Dependencies:** committed lockfile; patched runtime/build packages; Express 5 and a patched `qs` override resolve audit findings. Docker uses Node 24 and a nonroot API process.
 - **Performance:** measure the first functional GraphQL/PostgreSQL implementation, then optimize database connection management and repeat the same workload. No injected delays, fabricated failures, lowered PostgreSQL limits, or API/database-stack change between measurements.
+- **Connection pooling:** one lazy pool per Node process, maximum ten connections, 5-second idle timeout, 2-second acquisition timeout and 3-second SQL timeout. Requests reuse connections and queue rather than opening hundreds. Vercel's `attachDatabasePool` closes idle connections before instance suspension; Neon's pooled URL adds server-side pooling across instances. Ten connections is per instance, not a global hosted limit. Pooling does not create infinite capacity: CPU, query time, queue delay and host quotas still bound throughput.
 
 ## Verification
 
@@ -152,6 +153,8 @@ npm run benchmark -- --label baseline --concurrency 1,10,25,50,100,150,200,300 -
 ```
 
 Start the local API separately. Each run creates 1,000 background releases plus one private row per maximum worker, warms up with 25 requests, then runs each concurrency stage. A worker cycles three lists, three details, two step updates, one notes update, and one create/delete pair: eleven requests per full cycle, no think time. Each has at most one request in flight. These are concurrent virtual workers, not a measured count of human users.
+
+To replay the baseline without switching Git commits, start `node scripts/start-baseline.cjs` in a second terminal and pass `--url http://127.0.0.1:3002/api/graphql` to the benchmark. The normal API on port 3001 always uses the optimized pool. The replay helper copies the original connection lifecycle and rejects hosted databases; it cannot be toggled through the deployed API.
 
 JSON evidence includes commit, machine/database settings, workload, durations, operation counts, response codes, throughput, all-response p50/p95, successful p95 and error rates. Healthy means <1% errors AND successful p95 <1 second. Client timeout: 2 seconds; SQL timeout: 3 seconds. Client timeouts do not prove server drops; timed-out writes may still commit. HTTP, GraphQL, network and timeout errors are separate. Cleanup removes only that run's unique prefix, including soft-deleted/late-created rows.
 
