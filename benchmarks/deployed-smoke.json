@@ -1,6 +1,6 @@
 {
   "origin": "https://release-check-server.vercel.app",
-  "startedAt": "2026-11-29T04:18:42.618Z",
+  "startedAt": "2026-11-29T04:20:46.051Z",
   "type": "Sequential functional smoke test, not a load test",
   "checks": [
     "Health endpoint reaches PostgreSQL",
@@ -13,5 +13,5 @@
     "Deletion hides the release from the list"
   ],
   "result": "passed",
-  "finishedAt": "2026-11-29T04:18:47.607Z"
+  "finishedAt": "2026-11-29T04:20:51.128Z"
 }
